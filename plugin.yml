@@ -1,0 +1,47 @@
+package me.voxen.plugin;
+
+import me.voxen.plugin.commands.SayneAxeCommand;
+import me.voxen.plugin.listeners.AxeListener;
+import me.voxen.plugin.managers.AxeManager;
+import me.voxen.plugin.managers.CooldownManager;
+import me.voxen.plugin.utils.ItemUtil;
+import org.bukkit.Bukkit;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public class Main extends JavaPlugin {
+    private static Main instance;
+    private CooldownManager cooldownManager;
+    private AxeManager axeManager;
+    @Override
+    public void onEnable() {
+        instance = this;
+        saveDefaultConfig();
+        this.cooldownManager = new CooldownManager(this);
+        this.axeManager = new AxeManager(this);
+        if (getCommand("sayneaxe") != null) {
+            SayneAxeCommand cmd = new SayneAxeCommand(this);
+            getCommand("sayneaxe").setExecutor(cmd);
+            getCommand("sayneaxe").setTabCompleter(cmd);
+        }
+        Bukkit.getPluginManager().registerEvents(new AxeListener(this), this);
+        ItemUtil.init(this);
+        axeManager.startExpirationTask();
+        getLogger().info("SayneAxe plugin has been successfully enabled!");
+    }
+    @Override
+    public void onDisable() {
+        if (cooldownManager != null) {
+            cooldownManager.saveData();
+        }
+        getLogger().info("SayneAxe plugin disabled.");
+    }
+    public static Main getInstance() {
+        return instance;
+    }
+    public CooldownManager getCooldownManager() {
+        return cooldownManager;
+    }
+    public AxeManager getAxeManager() {
+        return axeManager;
+    }
+}

@@ -1,0 +1,57 @@
+package me.voxen.plugin.commands;
+
+import java.util.ArrayList;
+import java.util.List;
+import me.voxen.plugin.Main;
+import me.voxen.plugin.utils.ItemUtil;
+import me.voxen.plugin.utils.MessageUtil;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+public class SayneAxeCommand implements CommandExecutor, TabCompleter {
+    private final Main plugin;
+    public SayneAxeCommand(Main plugin) {
+        this.plugin = plugin;
+    }
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length > 0 && args[0].equalsIgnoreCase("claim")) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(MessageUtil.format("&cOnly players can use this command."));
+                return true;
+            }
+            if (plugin.getCooldownManager().isOnCooldown(player.getUniqueId())) {
+                long remainingMillis = plugin.getCooldownManager().getRemainingCooldown(player.getUniqueId());
+                String formattedTime = MessageUtil.formatDuration(remainingMillis);
+                player.sendMessage(MessageUtil.format("&cYou must wait &e" + formattedTime + " &cbefore claiming another SayneAxe!"));
+                return true;
+            }
+            if (player.getInventory().firstEmpty() == -1) {
+                player.sendMessage(MessageUtil.format("&cYour inventory is full! Please make space before claiming."));
+                return true;
+            }
+            ItemStack axe = ItemUtil.createSayneAxe();
+            player.getInventory().addItem(axe);
+            plugin.getCooldownManager().setCooldown(player.getUniqueId());
+            player.sendMessage(MessageUtil.format("&a&lSUCCESS! &7You have claimed your legendary &6&lSayneAxe&7!"));
+            player.sendMessage(MessageUtil.format("&e&oNote: It will automatically expire in 24 hours."));
+            return true;
+        }
+        sender.sendMessage(MessageUtil.format("&eUsage: &f/sayneaxe claim"));
+        return true;
+    }
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        List<String> completions = new ArrayList<>();
+        if (args.length == 1) {
+            if ("claim".startsWith(args[0].toLowerCase())) {
+                completions.add("claim");
+            }
+        }
+        return completions;
+    }
+}
